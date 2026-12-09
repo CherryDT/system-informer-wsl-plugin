@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Automatically check and cache compatibility with new System Informer builds using upstream GitHub, and offer to skip WSL Tools after a startup retry within five seconds.
+
 ## 0.2.0 - 2026-11-08
 
 - Add paired WSLg system-distro targets, showing only processes not already listed in the main distro.

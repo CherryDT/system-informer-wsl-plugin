@@ -31,7 +31,7 @@ Uses System Informer's fonts, colors, search, refresh controls, and saved column
 2. Leave **Install companion in all WSL2 distributions** checked to install the Linux helper in normal distros. WSLg uses a temporary observer and is not part of companion installation.
 3. Restart System Informer, open **WSL**, and select a running distro. If its companion is missing, use **Install and retry**. Installed companions update automatically when needed. The picker also offers a paired **(WSLg)** target; the connection reports if the system endpoint is unavailable or disabled.
 
-Requires **x64 Windows and x86-64 WSL2**; WSL1 is not supported. Systemd is needed only for service features; the WSLg system distro normally does not run it. The plugin has been exercised with System Informer **4.0.26255.346**; it does not impose an exact-version restriction. [Compatibility details](docs/user-guide.md#compatibility).
+Requires **x64 Windows and x86-64 WSL2**; WSL1 is not supported. Systemd is needed only for service features; the WSLg system distro normally does not run it. After a System Informer update, WSL Tools checks compatibility and may need one restart to finish preparing for the new build. [Compatibility details](docs/user-guide.md#compatibility).
 
 **Portable/manual install:** use `WslTools-*-windows-x64.zip`. See the [manual installation instructions](docs/user-guide.md#install).
 

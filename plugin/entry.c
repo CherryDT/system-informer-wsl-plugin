@@ -1,6 +1,7 @@
 /* The only translation unit coupled to the System Informer SDK. Keeping this
  * bridge in C lets the UI and transport use ordinary C++ and Win32 headers. */
 #include <phdk.h>
+#include "si-compat.h"
 #include <settings.h>
 #include <searchbox.h>
 #include <toolstatusintf.h>
@@ -418,19 +419,15 @@ static VOID NTAPI PluginUnloading(PVOID parameter, PVOID context)
     WslShutdown();
 }
 
-BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved)
+static BOOL InitializePlugin(HINSTANCE instance, BOOL registerMainWindowCallback)
 {
     PPH_PLUGIN plugin;
     PPH_PLUGIN_INFORMATION information;
-    UNREFERENCED_PARAMETER(reserved);
-    if (reason != DLL_PROCESS_ATTACH)
-        return TRUE;
-
     PluginModule = instance;
     plugin = PhRegisterPlugin(L"DavidTrapp.WslTools", instance, &information);
     if (!plugin)
         return FALSE;
-    /* Register during DLL loading, before the host converts ignored settings. */
+    /* Normally called before the host converts ignored settings. */
     PhAddSettings(PluginSettings, RTL_NUMBER_OF(PluginSettings));
     information->DisplayName = L"WSL Tools";
     information->Author = L"David Trapp / Trapp Innovations";
@@ -439,13 +436,47 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved)
 
     PhRegisterCallback(PhGetGeneralCallback(GeneralCallbackSettingsUpdated), HostSettingsUpdated, NULL,
                        &SettingsUpdatedRegistration);
-    PhRegisterCallback(PhGetGeneralCallback(GeneralCallbackMainWindowShowing), MainWindowShowing, NULL,
-                       &MainWindowRegistration);
+    if (registerMainWindowCallback)
+        PhRegisterCallback(PhGetGeneralCallback(GeneralCallbackMainWindowShowing), MainWindowShowing, NULL,
+                           &MainWindowRegistration);
     PhRegisterCallback(PhGetPluginCallback(plugin, PluginCallbackUnload), PluginUnloading, NULL,
                        &UnloadRegistration);
     PhRegisterCallback(PhGetGeneralCallback(GeneralCallbackOptionsWindowInitializing), OptionsInitializing,
                        NULL, &OptionsRegistration);
     PhRegisterCallback(PhGetPluginCallback(plugin, PluginCallbackShowOptions), ShowPluginOptions, NULL,
                        &PluginOptionsRegistration);
+    return TRUE;
+}
+
+static PH_CALLBACK_REGISTRATION RetryRegistration;
+
+static VOID NTAPI ConfirmStartupRetry(PVOID parameter, PVOID context)
+{
+    static BOOL asked;
+    if (asked)
+        return;
+    asked = TRUE;
+    if (!SiCompatConfirmRetry())
+        return;
+    SiCompatRapidRetry(); // Start the five-second window when Load is actually chosen.
+    if (InitializePlugin((HINSTANCE)context, FALSE))
+    {
+        SiCompatConvertIgnoredSettings();
+        MainWindowShowing(parameter, NULL);
+    }
+}
+
+BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved)
+{
+    UNREFERENCED_PARAMETER(reserved);
+    if (reason != DLL_PROCESS_ATTACH || !SiCompatInitialize(instance))
+        return TRUE;
+    if (!SiCompatRapidRetry())
+        return InitializePlugin(instance, TRUE);
+
+    // Imports are already verified, but delay actual registration and the
+    // prompt until the loader lock is no longer held.
+    PhRegisterCallback(PhGetGeneralCallback(GeneralCallbackMainWindowShowing),
+                       ConfirmStartupRetry, instance, &RetryRegistration);
     return TRUE;
 }

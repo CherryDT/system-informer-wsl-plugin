@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(WslTools VERSION 0.2.0 LANGUAGES C CXX RC)
+project(WslTools VERSION 0.3.0 LANGUAGES C CXX RC)
 if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "Build the plugin with the Visual Studio x64 toolchain; use scripts/build-windows.ps1.")
 endif()
@@ -20,7 +20,9 @@ target_compile_definitions(WslTools PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN
 target_compile_options(WslTools PRIVATE /W4 /Zi /utf-8
     $<$<COMPILE_LANGUAGE:C,CXX>:/guard:cf> $<$<COMPILE_LANGUAGE:CXX>:/EHsc>)
 target_include_directories(WslTools SYSTEM PRIVATE "${SYSTEM_INFORMER_SDK}/include" "${CMAKE_SOURCE_DIR}/vendor")
-target_link_libraries(WslTools PRIVATE "${SYSTEM_INFORMER_SDK}/lib/SystemInformer.lib"
+include(plugin/si-compat.cmake)
+target_include_directories(WslTools PRIVATE "${SYSTEM_INFORMER_SDK}" "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(WslTools PRIVATE winhttp version
     ntdll comctl32 uxtheme shell32 shlwapi advapi32 bcrypt ole32 user32 gdi32 comdlg32)
 target_link_options(WslTools PRIVATE /DEBUG:FULL /OPT:REF /OPT:ICF /guard:cf)
 set_target_properties(WslTools PROPERTIES PREFIX "" RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/dist")
