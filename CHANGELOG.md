@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- Support System Informer 4.0.26344.2041 and recognize the reviewed additive changes to its SDK headers.
+
 ## 0.3.0
 
 - Automatically check and cache compatibility with new System Informer builds using upstream GitHub, and offer to skip WSL Tools after a startup retry within five seconds.

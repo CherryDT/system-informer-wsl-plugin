@@ -610,7 +610,7 @@ Json hello() {
             {"cpus", sysconf(_SC_NPROCESSORS_ONLN)}, {"clock_ticks", sysconf(_SC_CLK_TCK)},
             {"systemd", access("/run/systemd/system", F_OK) == 0},
             {"gdb", access("/usr/bin/gdb", X_OK) == 0 || access("/bin/gdb", X_OK) == 0},
-            {"helper_version", "0.3.0"},
+            {"helper_version", "0.3.1"},
             {"process_scope", process_scope_restricted() ? "current_pid_namespace" : "visible"}};
 }
 Json snapshot(const Json& request) {

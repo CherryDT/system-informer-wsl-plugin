@@ -1,6 +1,7 @@
 #include <windows.h>
 #include <winhttp.h>
 #include "si-compat.h"
+#include "si-reviewed-abi.h"
 #include "../vendor/json.hpp"
 #include <exception>
 #include <string>
@@ -163,6 +164,17 @@ bool CollectBlobs(const std::string &body, BlobMap &blobs, std::wstring &error)
     return false;
 }
 
+bool IsCompatibleHeader(const SiAbiFile& file, std::string_view actual)
+{
+    if (actual == file.sha)
+        return true;
+    for (const auto& reviewed : SiReviewedAbi::HeaderChanges)
+        if (std::string_view(file.path) == reviewed.path &&
+            std::string_view(file.sha) == reviewed.baseline && actual == reviewed.compatible)
+            return true;
+    return false;
+}
+
 bool IsIdentifier(std::string_view value)
 {
     if (value.empty() || (value.front() >= '0' && value.front() <= '9'))
@@ -274,7 +286,7 @@ bool SiDiscoverOrdinals(const wchar_t *revision, unsigned *ordinals, unsigned *e
         {
             const auto &file = SiAbiFiles[i];
             const auto found = blobs.find(file.path);
-            if (found == blobs.end() || found->second != file.sha)
+            if (found == blobs.end() || !IsCompatibleHeader(file, found->second))
             {
                 error = L"The new host may have changed the plugin interface (" + Widen(file.path) +
                         L"). Install a plugin build that supports this System Informer release.";

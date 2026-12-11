@@ -4,6 +4,7 @@
 #include <cwchar>
 #include "si-compat.h"
 #include "si-identity.h"
+#include "si-reviewed-abi.h"
 #include "SiBaseline.inc"
 
 // MSVC's SDK declarations use dllimport. Supply those import slots locally,
@@ -303,15 +304,22 @@ BOOL SiCompatInitialize(HINSTANCE module)
         Cache cache{};
         constexpr wchar_t baseline[] = SI_BASELINE_REVISION;
         const size_t revisionLength = wcslen(image.identity.revision);
-        if (_wcsnicmp(image.identity.revision, baseline, revisionLength) == 0)
+        const bool baselineHost = _wcsnicmp(image.identity.revision, baseline, revisionLength) == 0;
+        const bool reviewedHost =
+            wcscmp(baseline, SiReviewedAbi::BaselineRevision) == 0 &&
+            _wcsnicmp(image.identity.revision, SiReviewedAbi::CompatibleRevision, revisionLength) == 0;
+        if (baselineHost || reviewedHost)
         {
-            cache.exportCount = SI_BASELINE_EXPORT_COUNT;
+            cache.exportCount = reviewedHost ? SiReviewedAbi::CompatibleExportCount : SI_BASELINE_EXPORT_COUNT;
             for (size_t i = 0; i < SiImportCount; ++i)
-                cache.imports[i] = {SiImports[i].baselineOrdinal, SiImports[i].baselineOrdinal};
+            {
+                const auto ordinal = SiImports[i].baselineOrdinal;
+                cache.imports[i] = {ordinal, ordinal + unsigned(reviewedHost && ordinal >= SiReviewedAbi::InsertedOrdinal)};
+            }
             if (Resolve(image, cache, true))
                 return TRUE;
         }
-        else if (ReadCache(hive, image, cache) && Resolve(image, cache, true))
+        if (ReadCache(hive, image, cache) && Resolve(image, cache, true))
             return TRUE;
     }
     StartDiscovery(module, image, hive);
